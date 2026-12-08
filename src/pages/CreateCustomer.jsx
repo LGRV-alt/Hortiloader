@@ -4,10 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { useTaskStore } from "../hooks/useTaskStore";
 import pb from "../api/pbConnect";
 import toast from "react-hot-toast";
+import { getCurrentWeekYear, getWeeksInYear } from "../utilis/dateUtils";
 
 export default function CreateCustomer() {
   const user = pb.authStore.record;
   const currentWeek = getDateWeek(new Date());
+  const currentWeekYear = getCurrentWeekYear(new Date());
   const navigate = useNavigate();
   const createTask = useTaskStore((state) => state.createTask);
   const [saving, setSaving] = useState(false);
@@ -21,7 +23,7 @@ export default function CreateCustomer() {
   const [other, setOther] = useState("none");
   const [weekNumber, setWeekNumber] = useState(currentWeek);
   const [orderInfo, setOrderInfo] = useState("");
-  const [year, setYear] = useState(2026);
+  const [year, setYear] = useState(currentWeekYear);
 
   const handleSubmit = async () => {
     if (user.role === "viewer") {
@@ -159,8 +161,10 @@ export default function CreateCustomer() {
               <input
                 className="focus:text-black text-center w-auto bg-transparent text-input text-sm md:text-base border-b-2 focus:outline-none border-slate-300 focus:border-[#2563EB] placeholder:text-gray-400 dark:focus:bg-darkSecondary dark:focus-within:text-white cursor-pointer"
                 type="number"
-                min={currentWeek}
-                max={52}
+                // Past weeks are only blocked for the current year - next
+                // year's early weeks have lower numbers than this week.
+                min={Number(year) === currentWeekYear ? currentWeek : 1}
+                max={getWeeksInYear(year)}
                 placeholder="Week"
                 onChange={(e) => setWeekNumber(e.target.value)}
                 required
@@ -169,11 +173,13 @@ export default function CreateCustomer() {
                 className="focus:text-black text-center bg-transparent text-input text-sm md:text-base border-b-2 focus:outline-none border-slate-300 focus:border-[#2563EB] placeholder:text-gray-400 dark:focus:bg-darkSecondary dark:focus-within:text-white cursor-pointer"
                 name="day"
                 id="yearSelector"
+                value={year}
                 onChange={(e) => setYear(e.target.value)}
               >
                 <option value="" disabled>
                   Type
                 </option>
+                <option value="2027">2027</option>
                 <option value="2026">2026</option>
                 <option value="2025">2025</option>
                 <option value="0">2024</option>

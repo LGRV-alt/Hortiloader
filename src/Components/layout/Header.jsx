@@ -15,6 +15,7 @@ import { IoIosRefresh } from "react-icons/io";
 import toast from "react-hot-toast";
 import pb from "../../api/pbConnect";
 import DarkModeToggle from "../DarkmodeToggle";
+import { getWeeksInYear } from "../../utilis/dateUtils";
 import TrialIndicator from "../TrialIndicator";
 import PendingIndicator from "../PendingIndicator";
 
@@ -64,8 +65,10 @@ export default function Header({
 
   const debounceTimer = useRef(null);
 
+  const weeksInYear = getWeeksInYear(year);
+
   const handleWeekChange = (num) => {
-    const clamped = Math.min(Math.max(num, 1), 52);
+    const clamped = Math.min(Math.max(num, 1), weeksInYear);
     setWeek(clamped); // update UI immediately
 
     // clear any pending update
@@ -79,8 +82,18 @@ export default function Header({
     }, 300);
   };
 
-  const handleYearChange = async (e) => {
-    setChosenYear(Number(e.target.value));
+  const handleYearChange = (e) => {
+    const newYear = Number(e.target.value);
+    setChosenYear(newYear);
+
+    // e.g. week 53 of 2026 has no equivalent in 2027 - clamp so the board
+    // never looks up a week that doesn't exist in daysOfWeek.
+    const max = getWeeksInYear(newYear);
+    if (week > max) {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      setWeek(max);
+      setChosenWeek(max);
+    }
   };
 
   function handleMapClick() {
@@ -106,9 +119,11 @@ export default function Header({
           <div>
             <span className="pr-1">Year</span>
             <select
+              value={year}
               onChange={handleYearChange}
               className="bg-transparent appearance-none focus:outline-none focus:bg-white  focus:text-black"
             >
+              <option value={2027}>2027</option>
               <option value={2026}>2026</option>
               <option value={2025}>2025</option>
               <option value={0}>2024</option>
@@ -156,7 +171,7 @@ export default function Header({
                 onChange={(e) => handleWeekChange(Number(e.target.value))}
                 className="bg-transparent appearance-none text-center focus:outline-none focus:bg-white focus:text-black"
               >
-                {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => (
+                {Array.from({ length: weeksInYear }, (_, i) => i + 1).map((w) => (
                   <option key={w} value={w}>
                     {w}
                   </option>

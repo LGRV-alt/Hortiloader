@@ -97,7 +97,7 @@ export default function WeekdayPage() {
               key={record.id}
               className="flex justify-between items-center border-b-2  border-black dark:border-darkBorder md:pl-4 p-2"
             >
-              <Link to={`/edit/${record.id}`}>
+              <Link to={`/view/${record.id}`}>
                 <div className="flex hover:border-black dark:hover:border-darkBorder hover:border-b-2 gap-2 ">
                   <p
                     className={`font-normal capitalize ${

@@ -12,6 +12,7 @@ import DanishTrolleyLoader from "../Components/DanishTrolleyLoader";
 import pb from "../api/pbConnect";
 import { useTaskStore } from "../hooks/useTaskStore";
 import { FIELD_LABELS, formatHistoryValue } from "../utilis/taskFields";
+import { getCurrentWeekYear, getWeeksInYear } from "../utilis/dateUtils";
 
 export default function ViewTask() {
   const [isEditing, setIsEditing] = useState(false);
@@ -23,7 +24,6 @@ export default function ViewTask() {
   const [userName, setUserName] = useState("");
   const [user, setUser] = useState(pb.authStore.record);
   const [isSaving, setIsSaving] = useState(false);
-  const weekNumbers = Array.from({ length: 52 }, (_, i) => i + 1);
   const [loading, setLoading] = useState(true);
 
   // --------------------Form Data---------------------------
@@ -40,6 +40,10 @@ export default function ViewTask() {
   const [trollies, setTrollies] = useState("");
   const [extras, setExtras] = useState("");
   const [taskDetail, setTaskDetail] = useState(null);
+  const weekNumbers = Array.from(
+    { length: getWeeksInYear(year === "" ? getCurrentWeekYear(new Date()) : year) },
+    (_, i) => i + 1,
+  );
 
   // --------------------Delete modal----------------------------
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -381,6 +385,7 @@ export default function ViewTask() {
                     <option value="0">2024</option>
                     <option value="2025">2025</option>
                     <option value="2026">2026</option>
+                    <option value="2027">2027</option>
                   </select>
                 </div>
               </div>

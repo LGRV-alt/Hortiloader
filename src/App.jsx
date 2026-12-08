@@ -32,7 +32,7 @@ import useAuth from "./hooks/useAuth";
 import { Toaster } from "react-hot-toast";
 import useAutoRefreshOnIdle from "./hooks/useAutoRefreshOnIdle";
 import { useTaskStore } from "./hooks/useTaskStore";
-import { getCurrentWeek } from "./utilis/dateUtils";
+import { getCurrentWeek, getCurrentWeekYear } from "./utilis/dateUtils";
 import ViewExportPage from "./pages/ViewExportPage";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import AcceptTerms from "./pages/auth/AcceptTerms";
@@ -50,7 +50,7 @@ export default function App() {
   useAutoRefreshOnIdle();
   const location = useLocation();
   const [chosenWeek, setChosenWeek] = useState(getCurrentWeek(new Date()));
-  const [chosenYear, setChosenYear] = useState(2026);
+  const [chosenYear, setChosenYear] = useState(getCurrentWeekYear(new Date()));
   const [edit, setEdit] = useState(false);
   const [customerList, setCustomerList] = useState([]);
   const isAuthenticated = useAuth();

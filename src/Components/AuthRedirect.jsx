@@ -10,7 +10,7 @@ export default function AuthRedirect() {
 
     if (hash.startsWith("#/auth/confirm-password-reset/")) {
       const token = hash.split("/").pop();
-      navigate(`/reset-password?token=${token}`);
+      navigate(`/auth/confirm-password-reset/${token}`, { replace: true });
     } else {
       navigate("/login");
     }

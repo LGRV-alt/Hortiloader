@@ -11,10 +11,10 @@ export default function Collect({ chosenWeek, chosenYear }) {
     // eslint-disable-next-line react/prop-types
     return records.filter(
       (record) =>
-        (record.day == day) &
-        (record.weekNumber == chosenWeek) &
-        (record.other == "collect") &
-        (record.year == chosenYear),
+        record.day == day &&
+        record.weekNumber == chosenWeek &&
+        record.other == "collect" &&
+        record.year == chosenYear,
     );
   };
 

@@ -12,3 +12,18 @@ export function getCurrentWeek(d) {
   return weekNo;
   // return [d.getUTCFullYear(), weekNo];
 }
+
+// The ISO week-numbering year for a date. Differs from the calendar year
+// around New Year, e.g. Jan 1-3 2027 belong to week 53 of 2026.
+export function getCurrentWeekYear(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  return t.getUTCFullYear();
+}
+
+// Number of ISO weeks (52 or 53) in a year. Dec 28 is always in the last
+// ISO week of its year. Year 0 is the app's legacy key for 2024.
+export function getWeeksInYear(year) {
+  const y = Number(year) === 0 ? 2024 : Number(year);
+  return getCurrentWeek(new Date(y, 11, 28));
+}
