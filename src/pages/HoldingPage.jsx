@@ -2,14 +2,8 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import pb from "../api/pbConnect";
+import { statusChipClass } from "../utilis/orderColours";
 
-const CHIP = {
-  new: "bg-amber-100 text-amber-800 border-amber-200",
-  working: "bg-purple-100 text-purple-800 border-purple-200",
-  loaded: "bg-blue-100 text-blue-800 border-blue-200",
-  pulled: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  missed: "bg-red-100 text-red-800 border-red-200",
-};
 
 export default function HoldingPage() {
   const user = pb?.authStore?.record;
@@ -106,8 +100,8 @@ export default function HoldingPage() {
       {/* Empty state */}
       {!loading && !errMsg && records.length === 0 && (
         <div className="pb-10">
-          <div className="rounded-3xl border border-dashed border-gray-300 bg-white p-8 text-center">
-            <p className="text-gray-600">No orders in holding right now.</p>
+          <div className="rounded-3xl border border-dashed border-gray-300 dark:border-darkBorder bg-white dark:bg-darkSecondary p-8 text-center">
+            <p className="text-gray-600 dark:text-gray-400">No orders in holding right now.</p>
           </div>
         </div>
       )}
@@ -136,7 +130,7 @@ export default function HoldingPage() {
             const safeYear = typeof year === "number" && year > 0 ? year : "";
             const safePostcode =
               typeof postcode === "string" ? postcode.trim().toUpperCase() : "";
-            const chipClass = CHIP[status] || CHIP.new;
+            const chipClass = statusChipClass(status);
 
             return (
               <Link

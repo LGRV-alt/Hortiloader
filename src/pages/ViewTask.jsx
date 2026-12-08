@@ -10,23 +10,16 @@ import FileUpload from "../Components/FileUpload";
 import toast from "react-hot-toast";
 import DanishTrolleyLoader from "../Components/DanishTrolleyLoader";
 import pb from "../api/pbConnect";
-import { useTaskStore } from "../hooks/useTaskStore";
+import { TASK_QUERY, useTaskStore } from "../hooks/useTaskStore";
+import { useRealtimeStore } from "../hooks/useRealtimeStore";
+import Skeleton from "../Components/Skeleton";
 import { FIELD_LABELS, formatHistoryValue } from "../utilis/taskFields";
 import { getCurrentWeekYear, getWeeksInYear } from "../utilis/dateUtils";
+import { statusChipClass } from "../utilis/orderColours";
 
-// Placeholder bar shown while a value is loading, sized like a short name so
-// the line doesn't jump when the real text arrives.
-function Skeleton({ className = "w-20" }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-block h-[0.9em] align-middle rounded bg-slate-300 dark:bg-slate-600 animate-pulse ${className}`}
-    />
-  );
-}
-
-// Created/updated-by names only come from the background fetch (expand), so
-// show a skeleton until then rather than the raw user id.
+// Created/updated-by names come attached to the task (expand) - from the
+// board's store copy, or from the fetch for tasks not on the board. Show a
+// skeleton until we have them rather than the raw user id.
 function UserName({ user, loaded }) {
   if (!loaded) return <Skeleton />;
   return (
@@ -71,7 +64,7 @@ export default function ViewTask() {
   const [extras, setExtras] = useState(initialTask?.extras ?? "");
   const [taskDetail, setTaskDetail] = useState(initialTask ?? null);
   // True once the background fetch (with created/updated-by names) settles.
-  const [detailsLoaded, setDetailsLoaded] = useState(false);
+  const [detailsLoaded, setDetailsLoaded] = useState(!!initialTask);
   const weekNumbers = Array.from(
     { length: getWeeksInYear(year === "" ? getCurrentWeekYear(new Date()) : year) },
     (_, i) => i + 1,
@@ -131,26 +124,28 @@ export default function ViewTask() {
       setExtras(task.extras ?? "");
     };
 
-    // Orders opened from the board are already loaded (and kept current by
-    // realtime) - show them instantly. Orders from Search/Holding/another
-    // week aren't, so those still wait on the fetch below.
+    // Orders opened from the board are already loaded - names included
+    // (TASK_QUERY) - so show them instantly. Orders from Search/Holding/
+    // another week aren't, so those wait on the fetch below.
     const known = useTaskStore
       .getState()
       .tasks.find((t) => t.id === id && !t._optimistic);
-    setDetailsLoaded(false);
     if (known) {
       setTaskDetail(known);
       fillForm(known);
+      setDetailsLoaded(true);
       setLoading(false);
+
+      // While realtime is live the store copy is current, so there's
+      // nothing to fetch. If it isn't, double-check in the background.
+      if (useRealtimeStore.getState().status === "live") return;
     } else {
+      setDetailsLoaded(false);
       setLoading(true);
     }
 
-    // Always fetch: it brings the created/updated-by names (expand) and
-    // confirms the latest values. Quietly in the background when we already
-    // showed the order.
     pb.collection("tasks")
-      .getOne(id, { expand: "created_by,updated_by" })
+      .getOne(id, TASK_QUERY)
       .then((task) => {
         if (cancelled) return;
         setTaskDetail(task);
@@ -243,14 +238,6 @@ export default function ViewTask() {
       setShowDeleteModal(false);
       setDeletePassword("");
     }
-  };
-
-  const chip = {
-    new: "bg-red-300 text-red-800 border-red-200",
-    working: "bg-yellow-400 text-yellow-800 border-yellow-200",
-    loaded: "bg-blue-100 text-blue-800 border-blue-200",
-    pulled: "bg-emerald-100 text-emerald-800 border-emerald-200",
-    missed: "bg-purple-100 text-purple-800 border-purple-200",
   };
 
   return (
@@ -466,7 +453,7 @@ export default function ViewTask() {
             </h5>
             <span
               className={`hover:bg-white hover:text-black font-semibold text-sm md:text-base w-auto self-center px-10 py-1 rounded-full border ${
-                chip[status] || chip.new
+                statusChipClass(status)
               }`}
             >
               <select
@@ -623,17 +610,17 @@ export default function ViewTask() {
       </div>
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white p-6 rounded-md shadow-lg w-full max-w-md">
+          <div className="bg-white dark:bg-darkSecondary dark:border dark:border-darkBorder p-6 rounded-md shadow-lg w-full max-w-md">
             <h2 className="text-xl font-semibold mb-4 text-red-600">
               Confirm Delete
             </h2>
-            <p className="mb-2 text-black">
+            <p className="mb-2 text-black dark:text-gray-200">
               Enter username to delete this task:{" "}
               <span className="font-bold">{userName}</span>
             </p>
             <input
               type="text"
-              className="w-full border px-3 py-2 mb-4 rounded text-black"
+              className="w-full border px-3 py-2 mb-4 rounded text-black dark:bg-darkMain dark:text-white dark:border-darkBorder"
               value={deletePassword}
               onChange={(e) => setDeletePassword(e.target.value)}
             />

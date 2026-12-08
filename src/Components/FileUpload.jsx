@@ -55,7 +55,7 @@ const FileUpload = ({ taskID, onUpload }) => {
           </h3>
           <div className="flex gap-1">
             <input
-              className="text-black px-1"
+              className="text-black px-2 py-0.5 rounded bg-white dark:bg-darkSecondary dark:text-white border border-transparent dark:border-darkBorder placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -67,6 +67,7 @@ const FileUpload = ({ taskID, onUpload }) => {
               type="file"
               accept="image/*,application/pdf"
               onChange={handleFileChange}
+              className="text-sm file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-white file:px-3 file:py-1 file:text-black hover:file:bg-gray-200 dark:file:bg-darkSecondary dark:file:text-white dark:file:ring-1 dark:file:ring-darkBorder dark:hover:file:bg-slate-700"
             />
           </div>
           <div className="flex justify-center  pb-2">

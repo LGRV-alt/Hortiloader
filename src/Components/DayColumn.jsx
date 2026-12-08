@@ -11,7 +11,17 @@ import { BiCheckDouble } from "react-icons/bi";
 import { NavLink } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { Tooltip } from "react-tooltip";
-import toast from "react-hot-toast";
+import Skeleton from "./Skeleton";
+import { useTaskStore } from "../hooks/useTaskStore";
+import {
+  NEW_ORDER_BG,
+  STATUS_ICON,
+  orderTextClass,
+} from "../utilis/orderColours";
+import { isToday } from "../utilis/dateUtils";
+
+// Varied widths so the placeholder looks like a column of order names.
+const SKELETON_ROW_WIDTHS = ["w-3/4", "w-2/3", "w-4/5", "w-1/2"];
 
 // eslint-disable-next-line react/prop-types
 export default function DayColumn({
@@ -26,79 +36,97 @@ export default function DayColumn({
   customerList,
   newTaskIds,
 }) {
+  // Selection count is shown on the header's Create Run button, so no toast
+  // per click.
   const handleCustomerList = (id) => {
-    setCustomerList((prevSelected) => {
-      const isRemoving = prevSelected.includes(id);
-
-      if (isRemoving) {
-        toast.error("Order Removed");
-        return prevSelected.filter((itemId) => itemId !== id); // remove
-      } else {
-        toast.success("Order Added");
-        return [...prevSelected, id]; // add
-      }
-    });
+    setCustomerList((prevSelected) =>
+      prevSelected.includes(id)
+        ? prevSelected.filter((itemId) => itemId !== id)
+        : [...prevSelected, id],
+    );
   };
+
+  // A non-silent fetch (first visit to a week) is in progress.
+  const loading = useTaskStore((s) => s.loading);
 
   // ----------------------Order Colour----------------------------
-  const getCustomerTextColor = (record) => {
-    if (record.other === "collect") return "text-orange-500";
-    switch (record.customerType) {
-      case "retail":
-        return "text-blue-700";
-      case "other":
-        return "text-green-500";
-      case "missed":
-        return "text-fuchsia-600";
-      default:
-        return "";
-    }
-  };
+  // Colours are defined centrally in src/utilis/orderColours.js
+  const getCustomerTextColor = orderTextClass;
+  const today = isToday(day, chosenWeek, chosenYear);
 
   // -----------------------Order Symbol----------------------------
   const getStatusIcon = (status) => {
     switch (status) {
       case "pulled":
-        return <IoCheckmarkSharp color="green" fontSize="1.5em" />;
+        return (
+          <IoCheckmarkSharp className={STATUS_ICON.pulled} fontSize="1.5em" />
+        );
       case "loaded":
-        return <BiCheckDouble color="green" fontSize="1.5em" />;
+        return (
+          <BiCheckDouble className={STATUS_ICON.loaded} fontSize="1.5em" />
+        );
       case "working":
-        return <TiSpanner fontSize="1.5em" />;
+        return <TiSpanner className={STATUS_ICON.working} fontSize="1.5em" />;
       case "missed":
-        return <MdOutlineQuestionMark color="red" fontSize="1.5em" />;
+        return (
+          <MdOutlineQuestionMark
+            className={STATUS_ICON.missed}
+            fontSize="1.5em"
+          />
+        );
       default:
-        return <FaExclamation fontSize="1em" />;
+        return <FaExclamation className={STATUS_ICON.new} fontSize="1em" />;
     }
   };
 
   return (
     <>
       {/* Whole column */}
-      <div className="bg-slate-300 dark:bg-darkSecondary dark:border-darkBorder flex flex-col justify-start items-center border-b-2  md:border-b-2 border-black text-base min-h-16">
+      <div
+        className={`${
+          today
+            ? "bg-today"
+            : "bg-slate-300 dark:bg-darkSecondary"
+        } dark:border-darkBorder flex flex-col justify-start items-center border-b-2  md:border-b-2 border-black text-base min-h-16`}
+        aria-current={today ? "date" : undefined}
+      >
         <div className="flex items-center gap-2 pt-2">
           {/* Title of column */}
-          <h5 className="font-bold" onClick={() => console.log(arr)}>
-            {day}
-          </h5>
+          <h5 className="font-bold">{day}</h5>
           <p className="font-bold"> {numberOfDay}</p>
           <NavLink
             to={`weekday/${chosenYear}/${chosenWeek}/${day}/${numberOfDay}`}
           >
             <FaSearchPlus />
           </NavLink>
+          {today && (
+            <span className="rounded-full bg-today-accent px-2 text-[0.65rem] font-semibold uppercase tracking-wide text-white dark:text-darkMain">
+              Today
+            </span>
+          )}
         </div>
         <p className="w-full text-center truncate text-sm px-1 capitalize">
           {route}
         </p>
       </div>
 
+      {/* Placeholder rows while an unseen week loads */}
+      {loading &&
+        SKELETON_ROW_WIDTHS.map((width, i) => (
+          <div key={i} className="flex items-center justify-between p-1.5">
+            <Skeleton className={width} />
+            <Skeleton className="w-4 mr-1.5" />
+          </div>
+        ))}
+
       {/* Data in the column */}
-      {arr.map((record) => {
+      {!loading &&
+        arr.map((record) => {
         const isNew = newTaskIds?.has(record.id);
         return (
           <div
             className={`flex justify-between items-center  text-[0.8rem] ${
-              isNew ? "bg-yellow-100 dark:bg-red-900" : ""
+              isNew ? NEW_ORDER_BG : ""
             }`}
             key={record.id}
           >

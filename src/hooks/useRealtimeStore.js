@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import pb from "../api/pbConnect";
-import { useTaskStore } from "./useTaskStore";
+import { TASK_QUERY, useTaskStore } from "./useTaskStore";
 
 // Live updates for the board's selected week via PocketBase realtime (SSE).
 //
@@ -156,6 +156,7 @@ export const useRealtimeStore = create((set, get) => ({
       const unsub = await pb
         .collection("tasks")
         .subscribe("*", handleTaskEvent, {
+          ...TASK_QUERY,
           filter: buildRealtimeFilter(params),
         });
       if (gen !== generation) {

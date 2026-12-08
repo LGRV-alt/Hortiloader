@@ -2,6 +2,7 @@
 import { useState, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTaskStore } from "../hooks/useTaskStore";
+import { orderTextClass } from "../utilis/orderColours";
 
 export default function WeekdayPage() {
   const [extras, setExtras] = useState(false);
@@ -100,15 +101,7 @@ export default function WeekdayPage() {
               <Link to={`/view/${record.id}`}>
                 <div className="flex hover:border-black dark:hover:border-darkBorder hover:border-b-2 gap-2 ">
                   <p
-                    className={`font-normal capitalize ${
-                      record.customerType === "retail"
-                        ? "text-blue-700"
-                        : record.customerType === "other"
-                          ? "text-red-500"
-                          : record.customerType === "missed"
-                            ? "text-fuchsia-600"
-                            : ""
-                    }`}
+                    className={`font-normal capitalize ${orderTextClass(record)}`}
                   >
                     {record.title.toLowerCase()}
                   </p>

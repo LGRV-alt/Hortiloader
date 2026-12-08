@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
+import { create } from "zustand";
 import pb from "../api/pbConnect";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -20,10 +21,10 @@ function readCachedOrg() {
 }
 
 function writeCachedOrg(org) {
-  const { id, subscription_status, trial_ends, grace_ends } = org;
+  const { id, name, subscription_status, trial_ends, grace_ends } = org;
   localStorage.setItem(
     BILLING_CACHE_KEY,
-    JSON.stringify({ id, subscription_status, trial_ends, grace_ends }),
+    JSON.stringify({ id, name, subscription_status, trial_ends, grace_ends }),
   );
 }
 
@@ -77,42 +78,104 @@ function computeUiState(org) {
   return { status, trialEnds, graceEnds, daysLeftInTrial, uiState };
 }
 
-export default function useSubscriptionStatus() {
-  const [org, setOrg] = useState(usableCache);
-  const [loading, setLoading] = useState(() => !usableCache());
+// One shared copy of the org's billing status for the whole app. Several
+// components read it (SubscriptionGate, TrialBanner, and the trial/pending
+// badges in the header and side menu); previously each one fetched the
+// organization record itself whenever it mounted - so e.g. opening the side
+// menu fetched it twice. Now it's fetched once per login/org and shared.
+const useBillingStore = create(() => ({
+  org: usableCache(),
+  loading: !usableCache(),
+}));
 
-  const refresh = useCallback(async () => {
-    const orgId = pb.authStore.record?.organization;
-    if (!pb.authStore.isValid || !orgId) {
-      setOrg(null);
-      setLoading(false);
-      return;
-    }
+let started = false;
+let fetchedForOrg = null; // org id the current data was fetched for
+let inflight = null; // { orgId, promise } - dedupes concurrent refreshes
+
+// Fetch the org record once - concurrent callers share the same request.
+// Resolves to the record, or null on failure.
+function fetchOrg(orgId) {
+  if (inflight?.orgId === orgId) return inflight.promise;
+
+  const promise = (async () => {
     try {
-      const record = await pb.collection("organization").getOne(orgId);
-      writeCachedOrg(record);
-      setOrg(record);
-      setLoading(false);
+      // requestKey: null - opt out of SDK auto-cancel; dedupe is handled
+      // by `inflight` above.
+      const record = await pb
+        .collection("organization")
+        .getOne(orgId, { requestKey: null });
+      // Only store it if it's still the logged-in user's org.
+      if (pb.authStore.record?.organization === orgId) {
+        writeCachedOrg(record);
+        fetchedForOrg = orgId;
+        useBillingStore.setState({ org: record, loading: false });
+      }
+      return record;
     } catch (err) {
-      // Mount and authStore.onChange can fire refresh() back to back; the SDK
-      // auto-cancels the older request, and the newer one will finish the
-      // job - so don't end loading (or log) for the cancelled one.
-      if (err?.isAbort) return;
-      console.error("Failed to load organization billing status:", err);
-      setLoading(false);
+      console.error("Failed to load organization:", err);
+      useBillingStore.setState({ loading: false });
+      return null;
+    } finally {
+      if (inflight?.promise === promise) inflight = null;
     }
+  })();
+  inflight = { orgId, promise };
+  return promise;
+}
+
+async function refresh() {
+  const orgId = pb.authStore.record?.organization;
+  if (!pb.authStore.isValid || !orgId) {
+    fetchedForOrg = null;
+    useBillingStore.setState({ org: null, loading: false });
+    return null;
+  }
+  return fetchOrg(orgId);
+}
+
+/**
+ * Load the logged-in user's organization record, sharing the request with
+ * the billing check (login() uses this for its org-name check, so logging
+ * in fetches the org once, not twice). Resolves to the record or null.
+ */
+export function loadOrganization(orgId) {
+  return fetchOrg(orgId);
+}
+
+/** The organization's name from the shared record (null until loaded). */
+export function useOrganizationName() {
+  useEffect(() => {
+    ensureStarted();
   }, []);
+  return useBillingStore((st) => st.org?.name ?? null);
+}
+
+// Started by the first component that uses the hook; runs for the app's
+// lifetime.
+function ensureStarted() {
+  if (started) return;
+  started = true;
+  refresh();
+  // Only refetch when the logged-in org actually changes (login, logout,
+  // switching accounts) - not on every auth store save.
+  pb.authStore.onChange(() => {
+    const orgId = pb.authStore.isValid
+      ? pb.authStore.record?.organization
+      : null;
+    if (orgId && orgId === fetchedForOrg) return;
+    const cached = usableCache();
+    useBillingStore.setState({ org: cached, loading: !cached && !!orgId });
+    refresh();
+  });
+}
+
+export default function useSubscriptionStatus() {
+  const org = useBillingStore((st) => st.org);
+  const loading = useBillingStore((st) => st.loading);
 
   useEffect(() => {
-    refresh();
-    const unsub = pb.authStore.onChange(() => {
-      const cached = usableCache();
-      setOrg(cached);
-      setLoading(!cached);
-      refresh();
-    });
-    return () => unsub();
-  }, [refresh]);
+    ensureStarted();
+  }, []);
 
   return { ...computeUiState(org), loading, refresh };
 }

@@ -3,6 +3,42 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------
+   App colour palette - THE place to change order/board colours.
+   Values are space-separated RGB ("R G B") so Tailwind opacity
+   modifiers still work (e.g. bg-today/50). Each has a light value
+   (:root) and a dark-mode value (.dark). Use them via the Tailwind
+   names in tailwind.config.js (text-order-retail, bg-today, ...);
+   which order gets which colour is decided in src/utilis/orderColours.js.
+   ------------------------------------------------------------------ */
+:root {
+  /* Order name colours by customer type (wholesale = normal text) */
+  --order-retail: 29 78 216; /* blue-700 */
+  --order-other: 34 197 94; /* green-500 */
+  --order-missed: 192 38 211; /* fuchsia-600 */
+  --order-collect: 249 115 22; /* orange-500 */
+
+  /* Row highlight for orders added since you last cleared the bell */
+  --order-new-bg: 254 249 195; /* yellow-100 */
+
+  /* Today's column header on the board */
+  --today-bg: 186 230 253; /* sky-200 */
+  --today-accent: 2 132 199; /* sky-600 */
+}
+
+.dark {
+  /* Lighter shades so they stay readable on the dark background */
+  --order-retail: 96 165 250; /* blue-400 */
+  --order-other: 74 222 128; /* green-400 */
+  --order-missed: 232 121 249; /* fuchsia-400 */
+  --order-collect: 251 146 60; /* orange-400 */
+
+  --order-new-bg: 127 29 29; /* red-900 */
+
+  --today-bg: 23 48 77; /* deep blue, a step up from darkSecondary */
+  --today-accent: 56 189 248; /* sky-400 */
+}
+
 * {
   margin: 0px;
   padding: 0px;

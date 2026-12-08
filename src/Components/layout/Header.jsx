@@ -12,7 +12,12 @@ import {
 } from "../../hooks/useNotificationStore";
 import pb from "../../api/pbConnect";
 import DarkModeToggle from "../DarkmodeToggle";
-import { getWeeksInYear } from "../../utilis/dateUtils";
+import { MdToday } from "react-icons/md";
+import {
+  getCurrentWeek,
+  getCurrentWeekYear,
+  getWeeksInYear,
+} from "../../utilis/dateUtils";
 import RealtimeStatus from "../RealtimeStatus";
 import TrialIndicator from "../TrialIndicator";
 import PendingIndicator from "../PendingIndicator";
@@ -23,6 +28,7 @@ export default function Header({
   setEdit,
   edit,
   setCustomerList,
+  selectedCount = 0,
   year,
 }) {
   const [week, setWeek] = useState(getDateWeek(new Date()));
@@ -79,6 +85,18 @@ export default function Header({
     }
   };
 
+  // Shown only when looking at a different week/year than the current one.
+  const currentWeek = getCurrentWeek(new Date());
+  const currentWeekYear = getCurrentWeekYear(new Date());
+  const isOtherWeek = week !== currentWeek || Number(year) !== currentWeekYear;
+
+  const handleGoToThisWeek = () => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    setWeek(currentWeek);
+    setChosenWeek(currentWeek);
+    setChosenYear(currentWeekYear);
+  };
+
   function handleMapClick() {
     setEdit((prev) => !prev);
     setMenuOpen(false);
@@ -125,7 +143,7 @@ export default function Header({
             <div className="flex items-center gap-1 text-xs md:text-xs text-gray-300">
               <RealtimeStatus />
             </div>
-            <div className="flex items-center gap-1">
+            <div className="relative flex items-center gap-1">
               <button
                 className="text-2xl hover:text-blue-800 text-blue-500"
                 onClick={() => handleWeekChange(week - 1)}
@@ -150,6 +168,19 @@ export default function Header({
               >
                 <GrFormNext />
               </button>
+              {/* Positioned outside the row so the week controls stay centred */}
+              {isOtherWeek && (
+                <button
+                  type="button"
+                  onClick={handleGoToThisWeek}
+                  title={`Back to this week (week ${currentWeek})`}
+                  aria-label="Back to this week"
+                  className="absolute left-full ml-1 flex items-center gap-1 whitespace-nowrap rounded-full border border-blue-400/60 px-2 py-0.5 text-xs text-blue-300 hover:bg-white/10 hover:text-white"
+                >
+                  <MdToday className="text-sm" />
+                  <span className="hidden sm:inline">This week</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -166,13 +197,21 @@ export default function Header({
                   onClick={() => setEdit(!edit)}
                   to="/trolley-mapper"
                 >
-                  <button className="w-24 py-1 px-2 rounded-md hover:outline transition-all duration-300 bg-green-600  text-white">
+                  <button className="py-1 px-2 rounded-md hover:outline transition-all duration-300 bg-green-600 text-white flex items-center gap-1.5 whitespace-nowrap">
                     Create Run
+                    {/* Running count replaces the per-click "Order Added" toasts */}
+                    <span
+                      className="min-w-[1.5rem] rounded-full bg-white/25 px-1.5 text-sm font-semibold tabular-nums"
+                      aria-label={`${selectedCount} orders selected`}
+                    >
+                      {selectedCount}
+                    </span>
                   </button>
                 </Link>
                 <button
                   onClick={() => setCustomerList([])}
-                  className="w-auto py-1 px-2 rounded-md  hover:outline transition-all duration-200 bg-orange-600  text-white"
+                  disabled={selectedCount === 0}
+                  className="w-auto py-1 px-2 rounded-md  hover:outline transition-all duration-200 bg-orange-600  text-white disabled:opacity-50 disabled:hover:outline-none"
                 >
                   Clear Selection
                 </button>

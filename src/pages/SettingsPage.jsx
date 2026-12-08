@@ -3,11 +3,13 @@ import pb from "../api/pbConnect";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useSettingsStore } from "../hooks/useSettingsStore";
+import { useOrganizationName } from "../hooks/useSubscriptionStatus";
 
 export default function SettingsPage({}) {
   const [form, setForm] = useState({});
   const [save, setSave] = useState(false);
-  const [orgName, setOrgName] = useState(null);
+  // From the shared org record (useSubscriptionStatus) - no extra fetch.
+  const orgName = useOrganizationName();
 
   const [resetUser, setResetUser] = useState(null); // user to reset password for
   const [resetPassword, setResetPassword] = useState("");
@@ -28,23 +30,6 @@ export default function SettingsPage({}) {
   const subuserCount = users.length; // this already includes the admin
 
   const currentUser = pb.authStore.record;
-
-  useEffect(() => {
-    let isMounted = true;
-    if (currentUser.organization) {
-      pb.collection("organization")
-        .getOne(currentUser.organization)
-        .then((org) => {
-          if (isMounted) setOrgName(org.name);
-        })
-        .catch(() => {
-          if (isMounted) setOrgName("Unknown");
-        });
-    }
-    return () => {
-      isMounted = false;
-    }; // Prevent state update if unmounted
-  }, [currentUser.organization]);
 
   useEffect(() => {
     if (settings) {
@@ -80,6 +65,12 @@ export default function SettingsPage({}) {
   const handleAddUser = async (e) => {
     e.preventDefault();
     const display_username = newUser.username;
+    // Sub-user usernames are prefixed with the org name - never build one
+    // before the org record has loaded.
+    if (!orgName) {
+      toast.error("Still loading your organization - try again in a moment.");
+      return;
+    }
     const username = `${orgName}-${newUser.username}`;
     const password = newUser.password;
     const passwordConfirm = newUser.passwordConfirm;

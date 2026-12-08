@@ -130,6 +130,17 @@
 import { create } from "zustand";
 import pb from "../api/pbConnect";
 
+// Every task the store holds is loaded with its creator's/updater's display
+// name attached (expand), limited to just that field. View Task reads the
+// names from here instead of fetching the task again. Used for the list
+// fetch, create/update responses, and the realtime subscription, so a record
+// never loses its names when it's replaced.
+export const TASK_QUERY = {
+  expand: "created_by,updated_by",
+  fields:
+    "*,expand.created_by.display_username,expand.updated_by.display_username",
+};
+
 const buildFilter = ({ week, year } = {}) => {
   const parts = ["deleted = false"];
   if (Number.isInteger(week)) parts.push(`weekNumber = ${week}`);
@@ -339,7 +350,7 @@ export const useTaskStore = create((set, get) => ({
       const filter = buildFilter(params);
       const fetched = await pb
         .collection("tasks")
-        .getFullList({ filter, sort: "+created" });
+        .getFullList({ filter, sort: "+created", ...TASK_QUERY });
 
       // only the latest request is allowed to commit
       if (get().currentFetchId !== fetchId) return;
@@ -461,7 +472,7 @@ export const useTaskStore = create((set, get) => ({
     set((state) => ({ tasks: [...state.tasks, optimisticTask] }));
 
     try {
-      const created = await pb.collection("tasks").create(data);
+      const created = await pb.collection("tasks").create(data, TASK_QUERY);
       // Drop any copy realtime already delivered before swapping in the
       // real record, so the task never appears twice.
       set((state) => ({
@@ -484,7 +495,9 @@ export const useTaskStore = create((set, get) => ({
     }));
 
     try {
-      const updated = await pb.collection("tasks").update(id, data);
+      const updated = await pb
+        .collection("tasks")
+        .update(id, data, TASK_QUERY);
       set((state) => ({
         tasks: state.tasks.map((t) => (t.id === id ? updated : t)),
       }));

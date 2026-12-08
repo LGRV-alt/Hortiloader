@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { orderTextClass } from "../utilis/orderColours";
 import { GripVertical } from "lucide-react"; // Optional: install with `lucide-react` or use "≡"
 
 export default function SortableItem({
@@ -162,15 +163,9 @@ export default function SortableItem({
                 {index + 1}.
               </span>
               <div
-                className={`flex gap-2 text-xs items-center justify-center font-normal capitalize  ${
-                  item.customerType === "retail"
-                    ? "text-blue-700"
-                    : item.customerType === "other"
-                      ? "text-red-500"
-                      : item.customerType === "missed"
-                        ? "text-fuchsia-600"
-                        : ""
-                }`}
+                className={`flex gap-2 text-xs items-center justify-center font-normal capitalize  ${orderTextClass(
+                  item,
+                )}`}
               >
                 <p className="font-semibold md:text-2xl">
                   {item.title.toLowerCase()}

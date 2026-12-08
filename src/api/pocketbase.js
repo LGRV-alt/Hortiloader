@@ -1,4 +1,5 @@
 import pb from "./pbConnect";
+import { loadOrganization } from "../hooks/useSubscriptionStatus";
 
 export const isUserValid = pb.authStore.isValid;
 
@@ -204,12 +205,10 @@ export async function login(username, password, orgName) {
     // immediately fire their own request to this same org record. Without
     // this, those two GETs race and the SDK cancels one of them, which
     // would otherwise throw here and incorrectly sign the user back out.
+    // Shared with the billing check (useSubscriptionStatus), so logging in
+    // fetches the org record once rather than twice.
     const orgId = authData.record.organization;
-    const orgRecord = orgId
-      ? await pb
-          .collection("organization")
-          .getOne(orgId, { requestKey: null })
-      : null;
+    const orgRecord = orgId ? await loadOrganization(orgId) : null;
 
     if (
       !orgRecord ||

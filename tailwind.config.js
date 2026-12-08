@@ -7,6 +7,19 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Palette driven by CSS variables in src/index.css (light + dark
+        // values live there) - change colours in that file, not here.
+        order: {
+          retail: "rgb(var(--order-retail) / <alpha-value>)",
+          other: "rgb(var(--order-other) / <alpha-value>)",
+          missed: "rgb(var(--order-missed) / <alpha-value>)",
+          collect: "rgb(var(--order-collect) / <alpha-value>)",
+          "new-bg": "rgb(var(--order-new-bg) / <alpha-value>)",
+        },
+        today: {
+          DEFAULT: "rgb(var(--today-bg) / <alpha-value>)",
+          accent: "rgb(var(--today-accent) / <alpha-value>)",
+        },
         "regal-blue": "#3C5B6F",
         secondary: "#EA8966",
         main: "#365766",

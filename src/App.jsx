@@ -67,6 +67,9 @@ export default function App() {
 
   const fetchTasks = useTaskStore((s) => s.fetchTasks);
   const resetTasks = useTaskStore((s) => s.reset);
+  // Full-screen loader only for the first load of the session - after that,
+  // switching to an unseen week shows skeleton rows in the board columns.
+  const hasLoadedOnce = useTaskStore((s) => s.lastFetched !== null);
   const connectRealtime = useRealtimeStore((s) => s.connect);
   const disconnectRealtime = useRealtimeStore((s) => s.disconnect);
 
@@ -131,7 +134,7 @@ export default function App() {
       ) : isAuthenticated ? (
         <SubscriptionGate>
           <div className="relative grid-cols-[1fr_10fr] grid-rows-[60px_10fr] grid w-screen h-dvh overflow-x-hidden">
-          {loading && (
+          {loading && !hasLoadedOnce && (
             <div
               className="fixed inset-0 z-50 bg-white/80 dark:bg-darkMain/80 backdrop-blur-sm
                flex flex-col items-start justify-center"
@@ -150,6 +153,7 @@ export default function App() {
               setEdit={setEdit}
               edit={edit}
               setCustomerList={setCustomerList}
+              selectedCount={customerList.length}
               year={chosenYear}
             />
           </div>

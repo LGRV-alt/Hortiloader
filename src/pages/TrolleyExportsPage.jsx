@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
 import pb from "../api/pbConnect";
+import { DISPATCH_CHIP, orderTextClass } from "../utilis/orderColours";
 import { useNavigate } from "react-router-dom";
 
 const PER_PAGE = 10;
@@ -120,11 +121,6 @@ export default function TrolleyExportsPage() {
     }
   };
 
-  const chip = {
-    processing: "bg-yellow-400 text-yellow-800 border-yellow-200",
-    new: "bg-red-300 text-red-800 border-red-200",
-    dispatched: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  };
 
   // const DISPATCHED_STATUS = "dispatched";
 
@@ -171,7 +167,7 @@ export default function TrolleyExportsPage() {
                 <div className="px-2 pb-2 flex justify-start items-center gap-2">
                   <span
                     className={`hover:bg-white hover:text-black font-semibold text-sm md:text-base w-auto self-center px-6 py-1 rounded-full border  ${
-                      chip[record.dispatch_status] || chip.new
+                      DISPATCH_CHIP[record.dispatch_status] || DISPATCH_CHIP.new
                     }`}
                   >
                     <select
@@ -206,15 +202,7 @@ export default function TrolleyExportsPage() {
                   <div className="flex gap-2 text-xs md:text-base" key={index}>
                     <p>{index + 1} - </p>
                     <p
-                      className={`font-normal capitalize  ${
-                        task.customerType === "retail"
-                          ? "text-blue-700"
-                          : task.customerType === "other"
-                            ? "text-red-500"
-                            : task.customerType === "missed"
-                              ? "text-fuchsia-600"
-                              : ""
-                      }`}
+                      className={`font-normal capitalize ${orderTextClass(task)}`}
                     >
                       {task.title} - {task.postcode.toUpperCase()}{" "}
                       {task.orderNumber}

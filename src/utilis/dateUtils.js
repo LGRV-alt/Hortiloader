@@ -27,3 +27,22 @@ export function getWeeksInYear(year) {
   const y = Number(year) === 0 ? 2024 : Number(year);
   return getCurrentWeek(new Date(y, 11, 28));
 }
+
+const WEEKDAY_NAMES = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
+
+// True if the board column for `dayName` in `week`/`year` is today.
+export function isToday(dayName, week, year, now = new Date()) {
+  return (
+    Number(week) === getCurrentWeek(now) &&
+    Number(year) === getCurrentWeekYear(now) &&
+    String(dayName).toLowerCase() === WEEKDAY_NAMES[now.getDay()]
+  );
+}

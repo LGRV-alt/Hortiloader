@@ -8,16 +8,10 @@ import {
 } from "react-router-dom";
 import pb from "../api/pbConnect";
 import toast from "react-hot-toast";
+import { statusChipClass } from "../utilis/orderColours";
 
 const STATUS_OPTIONS = ["working", "loaded", "pulled", "missed"];
 
-const chip = {
-  new: "bg-amber-100 text-amber-800 border-amber-200",
-  working: "bg-purple-100 text-purple-800 border-purple-200",
-  loaded: "bg-blue-100 text-blue-800 border-blue-200",
-  pulled: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  missed: "bg-red-100 text-red-800 border-red-200",
-};
 
 // escape quotes/backslashes for PocketBase filter strings
 const esc = (s = "") => String(s).replace(/(["\\])/g, "\\$1");
@@ -434,7 +428,7 @@ export default function SearchPage() {
                     </h5>
                     <span
                       className={`w-2/3 md:w-1/2 self-center md:px-4 py-1 text-sm rounded-full border ${
-                        chip[record.status] || chip.new
+                        statusChipClass(record.status)
                       }`}
                     >
                       {record.status === ""
