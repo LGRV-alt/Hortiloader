@@ -1,9 +1,8 @@
 name: Playwright Tests
+# Tests run locally before pushing to main (.githooks/pre-push) instead of
+# automatically here. This can still be started by hand from the Actions tab.
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
+  workflow_dispatch:
 jobs:
   test:
     timeout-minutes: 60
