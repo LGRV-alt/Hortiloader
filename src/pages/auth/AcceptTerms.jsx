@@ -10,7 +10,7 @@ export default function AcceptTerms() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const user = pb.authStore.model;
+    const user = pb.authStore.record;
     if (pb.authStore.isValid && user?.termsAgreement?.version === "v1.1") {
       navigate("/");
     }
@@ -24,7 +24,7 @@ export default function AcceptTerms() {
 
     try {
       setSubmitting(true);
-      const userId = pb.authStore.model?.id;
+      const userId = pb.authStore.record?.id;
 
       if (!userId) {
         toast.error("User not authenticated.");

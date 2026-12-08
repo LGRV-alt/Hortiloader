@@ -38,6 +38,7 @@ import ForgotPassword from "./pages/auth/ForgotPassword";
 import AcceptTerms from "./pages/auth/AcceptTerms";
 import CreateCustomer from "./pages/CreateCustomer";
 import { useSettingsStore } from "./hooks/useSettingsStore";
+import { useRealtimeStore } from "./hooks/useRealtimeStore";
 import ViewTask from "./pages/ViewTask";
 import NotFound from "./pages/NotFound";
 import LandingPage from "./pages/LandingPage";
@@ -65,6 +66,9 @@ export default function App() {
   const settings = useSettingsStore((state) => state.settings);
 
   const fetchTasks = useTaskStore((s) => s.fetchTasks);
+  const resetTasks = useTaskStore((s) => s.reset);
+  const connectRealtime = useRealtimeStore((s) => s.connect);
+  const disconnectRealtime = useRealtimeStore((s) => s.disconnect);
 
   // // Initial fetch of data - when the user logs in (is authenticated) fetch the data and start polling
   // useEffect(() => {
@@ -88,7 +92,8 @@ export default function App() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      stopPolling();
+      // Also drops cached weeks so the next account never sees them.
+      resetTasks();
       return;
     }
 
@@ -98,6 +103,20 @@ export default function App() {
     // clean up on unmount / auth change
     return () => stopPolling();
   }, [isAuthenticated, chosenWeek, chosenYear]);
+
+  // Live updates for the selected week only. Changing week swaps the
+  // subscription (the fetch above loads that week fresh); logging out drops
+  // it. Kept separate from the polling effect so a week change doesn't tear
+  // down the whole realtime connection.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      disconnectRealtime();
+      return;
+    }
+    connectRealtime({ week: chosenWeek, year: chosenYear });
+  }, [isAuthenticated, chosenWeek, chosenYear, connectRealtime, disconnectRealtime]);
+
+  useEffect(() => () => disconnectRealtime(), [disconnectRealtime]);
 
   return (
     <>

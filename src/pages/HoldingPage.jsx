@@ -40,7 +40,7 @@ export default function HoldingPage() {
         const list = await pb.collection("tasks").getFullList({
           sort: "-created",
           filter,
-          $autoCancel: false, // we'll handle via AbortController
+          requestKey: null, // opt out of SDK auto-cancel; we handle it via AbortController
         });
 
         if (!ctrl.signal.aborted) setRecords(list);

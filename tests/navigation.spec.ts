@@ -36,9 +36,10 @@ test.describe("Authenticated Routes", () => {
       ).toBeVisible({ timeout: 10000 });
 
       // Navigate to the route
-      await page.goto(`http://localhost:5173/#/${route}`, {
-        waitUntil: "networkidle",
-      });
+      // Not "networkidle": the realtime (SSE) connection stays open for the
+      // whole session, so the network never goes idle. The URL assertion
+      // below retries until the route settles.
+      await page.goto(`http://localhost:5173/#/${route}`);
 
       // Assert user stays on correct route
       await expect(page).toHaveURL(new RegExp(`#/${route}`));

@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable no-undef */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 // -----------------Maybe add this in later--------------
 import Pictures from "../Components/Pictures";
@@ -14,32 +14,64 @@ import { useTaskStore } from "../hooks/useTaskStore";
 import { FIELD_LABELS, formatHistoryValue } from "../utilis/taskFields";
 import { getCurrentWeekYear, getWeeksInYear } from "../utilis/dateUtils";
 
+// Placeholder bar shown while a value is loading, sized like a short name so
+// the line doesn't jump when the real text arrives.
+function Skeleton({ className = "w-20" }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-block h-[0.9em] align-middle rounded bg-slate-300 dark:bg-slate-600 animate-pulse ${className}`}
+    />
+  );
+}
+
+// Created/updated-by names only come from the background fetch (expand), so
+// show a skeleton until then rather than the raw user id.
+function UserName({ user, loaded }) {
+  if (!loaded) return <Skeleton />;
+  return (
+    <span className="animate-fade-in">{user?.display_username || "Unknown"}</span>
+  );
+}
+
 export default function ViewTask() {
   const [isEditing, setIsEditing] = useState(false);
-  const records = useTaskStore((state) => state.tasks);
+  // Read by the background refresh below, which must not overwrite fields
+  // the user has started editing.
+  const isEditingRef = useRef(false);
+  isEditingRef.current = isEditing;
   const optimisticDeleteTask = useTaskStore((state) => state.deleteTask);
   const optimisticUpdateTask = useTaskStore((state) => state.updateTask);
   const { id } = useParams();
   const navigate = useNavigate();
+  // Orders opened from the board are already in the store - start from that
+  // copy so the first paint shows the order, not a loading screen.
+  const [initialTask] = useState(() =>
+    useTaskStore
+      .getState()
+      .tasks.find((t) => t.id === id && !t._optimistic),
+  );
   const [userName, setUserName] = useState("");
   const [user, setUser] = useState(pb.authStore.record);
   const [isSaving, setIsSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialTask);
 
   // --------------------Form Data---------------------------
-  const [title, setTitle] = useState("");
-  const [day, setDay] = useState("");
-  const [postcode, setPostcode] = useState("");
-  const [orderNumber, setOrderNumber] = useState("");
-  const [customerType, setCustomerType] = useState("");
-  const [other, setOther] = useState("");
-  const [weekNumber, setWeekNumber] = useState("");
-  const [orderInfo, setOrderInfo] = useState("");
-  const [status, setStatus] = useState("");
-  const [year, setYear] = useState("");
-  const [trollies, setTrollies] = useState("");
-  const [extras, setExtras] = useState("");
-  const [taskDetail, setTaskDetail] = useState(null);
+  const [title, setTitle] = useState(initialTask?.title ?? "");
+  const [day, setDay] = useState(initialTask?.day ?? "");
+  const [postcode, setPostcode] = useState(initialTask?.postcode ?? "");
+  const [orderNumber, setOrderNumber] = useState(initialTask?.orderNumber ?? "");
+  const [customerType, setCustomerType] = useState(initialTask?.customerType ?? "");
+  const [other, setOther] = useState(initialTask?.other ?? "");
+  const [weekNumber, setWeekNumber] = useState(initialTask?.weekNumber ?? "");
+  const [orderInfo, setOrderInfo] = useState(initialTask?.orderInfo ?? "");
+  const [status, setStatus] = useState(initialTask?.status ?? "");
+  const [year, setYear] = useState(initialTask?.year ?? "");
+  const [trollies, setTrollies] = useState(initialTask?.trollies ?? "");
+  const [extras, setExtras] = useState(initialTask?.extras ?? "");
+  const [taskDetail, setTaskDetail] = useState(initialTask ?? null);
+  // True once the background fetch (with created/updated-by names) settles.
+  const [detailsLoaded, setDetailsLoaded] = useState(false);
   const weekNumbers = Array.from(
     { length: getWeeksInYear(year === "" ? getCurrentWeekYear(new Date()) : year) },
     (_, i) => i + 1,
@@ -81,32 +113,62 @@ export default function ViewTask() {
   };
 
   useEffect(() => {
-    // useTaskStore.getState().stopPolling();
     if (!id) return;
-    setLoading(true);
+    let cancelled = false;
+
+    const fillForm = (task) => {
+      setTitle(task.title ?? "");
+      setDay(task.day ?? "");
+      setPostcode(task.postcode ?? "");
+      setOrderNumber(task.orderNumber ?? "");
+      setCustomerType(task.customerType ?? "");
+      setOther(task.other ?? "");
+      setWeekNumber(task.weekNumber ?? "");
+      setOrderInfo(task.orderInfo ?? "");
+      setStatus(task.status ?? "");
+      setYear(task.year ?? "");
+      setTrollies(task.trollies ?? "");
+      setExtras(task.extras ?? "");
+    };
+
+    // Orders opened from the board are already loaded (and kept current by
+    // realtime) - show them instantly. Orders from Search/Holding/another
+    // week aren't, so those still wait on the fetch below.
+    const known = useTaskStore
+      .getState()
+      .tasks.find((t) => t.id === id && !t._optimistic);
+    setDetailsLoaded(false);
+    if (known) {
+      setTaskDetail(known);
+      fillForm(known);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    // Always fetch: it brings the created/updated-by names (expand) and
+    // confirms the latest values. Quietly in the background when we already
+    // showed the order.
     pb.collection("tasks")
       .getOne(id, { expand: "created_by,updated_by" })
       .then((task) => {
+        if (cancelled) return;
         setTaskDetail(task);
-        // Set your form fields here as well:
-        setTitle(task.title ?? "");
-        setDay(task.day ?? "");
-        setPostcode(task.postcode ?? "");
-        setOrderNumber(task.orderNumber ?? "");
-        setCustomerType(task.customerType ?? "");
-        setOther(task.other ?? "");
-        setWeekNumber(task.weekNumber ?? "");
-        setOrderInfo(task.orderInfo ?? "");
-        setStatus(task.status ?? "");
-        setYear(task.year ?? "");
-        setTrollies(task.trollies ?? "");
-        setExtras(task.extras ?? "");
+        setDetailsLoaded(true);
+        if (!isEditingRef.current) fillForm(task);
         setLoading(false);
       })
-      .catch((e) => {
-        toast.error("Could not load task.");
+      .catch((err) => {
+        if (cancelled || err?.isAbort) return;
+        console.error("Could not load task:", err);
+        setDetailsLoaded(true);
+        if (!known) toast.error("Could not load task.");
         setLoading(false);
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   useEffect(() => {
@@ -294,13 +356,17 @@ export default function ViewTask() {
               </p>
               <p className="capitalize">
                 Created by:{" "}
-                {taskDetail?.expand?.created_by?.display_username ||
-                  taskDetail?.created_by}
+                <UserName
+                  user={taskDetail?.expand?.created_by}
+                  loaded={detailsLoaded}
+                />
               </p>
               <p className="capitalize">
                 Updated by:{" "}
-                {taskDetail?.expand?.updated_by?.display_username ||
-                  taskDetail?.updated_by}
+                <UserName
+                  user={taskDetail?.expand?.updated_by}
+                  loaded={detailsLoaded}
+                />
               </p>
             </div>
             <div className=" font-semibold  flex gap-2 text-xs md:text-lg">

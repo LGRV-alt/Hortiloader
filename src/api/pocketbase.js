@@ -240,6 +240,7 @@ export async function login(username, password, orgName) {
 
 export function signout() {
   localStorage.removeItem("user_settings_cache");
+  localStorage.removeItem("org_billing_cache");
   pb.authStore.clear();
   // window.location.reload();
 }
@@ -413,7 +414,7 @@ export async function createTask(
     postcode: postcode,
     orderNumber: orderNumber,
     customerType: customerType,
-    user: pb.authStore.model.id,
+    user: pb.authStore.record.id,
     other,
     weekNumber,
     orderInfo,

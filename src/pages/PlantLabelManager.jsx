@@ -78,7 +78,7 @@ export default function PlantLabelManager() {
         const created = await pb.collection("plant_labels").create({
           plant_name: raw,
           has_labels: "new",
-          user: pb.authStore.model.id,
+          user: pb.authStore.record.id,
         });
 
         const createdWithState = { ...created, has_labels: "new" };

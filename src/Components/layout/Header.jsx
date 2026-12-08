@@ -6,16 +6,14 @@ import useAuth from "../../hooks/useAuth";
 import LogoTree from "../svg/LogoTree";
 import HortiLoaderWordmark from "../svg/HortiLoaderWordmark";
 import { getDateWeek, signout } from "../../api/pocketbase";
-import { useTaskStore } from "../../hooks/useTaskStore";
 import {
   useNotificationStore,
   useNewTaskIds,
 } from "../../hooks/useNotificationStore";
-import { IoIosRefresh } from "react-icons/io";
-import toast from "react-hot-toast";
 import pb from "../../api/pbConnect";
 import DarkModeToggle from "../DarkmodeToggle";
 import { getWeeksInYear } from "../../utilis/dateUtils";
+import RealtimeStatus from "../RealtimeStatus";
 import TrialIndicator from "../TrialIndicator";
 import PendingIndicator from "../PendingIndicator";
 
@@ -30,8 +28,6 @@ export default function Header({
   const [week, setWeek] = useState(getDateWeek(new Date()));
   const [menuOpen, setMenuOpen] = useState(false);
   const isAuthenticated = useAuth();
-  const { lastFetched, fetchTasks } = useTaskStore();
-  const [refreshing, setRefreshing] = useState(false);
 
   const user = pb.authStore.record;
 
@@ -43,19 +39,6 @@ export default function Header({
   useEffect(() => {
     if (user?.id) initLastSeen(user.id);
   }, [user?.id, initLastSeen]);
-
-  const handleManualRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await fetchTasks({ week: week, year: year });
-      toast.success("Board Synced");
-    } catch (err) {
-      console.error("Manual refresh failed:", err);
-      toast.error("Manual refresh failed");
-    } finally {
-      setRefreshing(false);
-    }
-  };
 
   // const handleWeekChange = async (num) => {
   //   const clamped = Math.min(Math.max(num, 1), 52);
@@ -140,23 +123,7 @@ export default function Header({
         <div className="absolute left-1/2 transform -translate-x-1/2">
           <div className="flex flex-col justify-center items-center ">
             <div className="flex items-center gap-1 text-xs md:text-xs text-gray-300">
-              <span>
-                Last Updated{" "}
-                {lastFetched
-                  ? new Date(lastFetched).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })
-                  : "Never"}
-              </span>
-              <button
-                onClick={handleManualRefresh}
-                disabled={refreshing}
-                className="hover:text-blue-800 text-blue-500 text-base"
-                // className="bg-secondary-colour text-white px-2 py-1 rounded hover:bg-orange-400 disabled:opacity-50"
-              >
-                <IoIosRefresh />
-              </button>
+              <RealtimeStatus />
             </div>
             <div className="flex items-center gap-1">
               <button

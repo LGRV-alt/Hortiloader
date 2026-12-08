@@ -22,6 +22,10 @@ export default {
         display: ["New Amsterdam", "sans-serif"],
       },
       keyframes: {
+        "fade-in": {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
         trolley: {
           // "0%": { transform: "translateX(0)" },
           // "25%": { transform: "translateX(calc(100vw - 15rem))" },
@@ -33,6 +37,7 @@ export default {
         },
       },
       animation: {
+        "fade-in": "fade-in 200ms ease-out",
         trolleySlow: "trolley 7s ease-in-out infinite",
         trolleyFast: "trolley 3s ease-in-out infinite",
       },
