@@ -156,11 +156,13 @@ export default function Header({
                 onChange={(e) => handleWeekChange(Number(e.target.value))}
                 className="bg-transparent appearance-none text-center focus:outline-none focus:bg-white focus:text-black"
               >
-                {Array.from({ length: weeksInYear }, (_, i) => i + 1).map((w) => (
-                  <option key={w} value={w}>
-                    {w}
-                  </option>
-                ))}
+                {Array.from({ length: weeksInYear }, (_, i) => i + 1).map(
+                  (w) => (
+                    <option key={w} value={w}>
+                      {w}
+                    </option>
+                  ),
+                )}
               </select>
               <button
                 className="text-2xl text-blue-500 hover:text-blue-800"
