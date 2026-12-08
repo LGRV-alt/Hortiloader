@@ -1,6 +1,5 @@
 name: Playwright Tests
-# Tests run locally before pushing to main (.githooks/pre-push) instead of
-# automatically here. This can still be started by hand from the Actions tab.
+# Manual only - start from the Actions tab. Tests are run locally by hand.
 on:
   workflow_dispatch:
 jobs:
