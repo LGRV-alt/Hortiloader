@@ -16,7 +16,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
+        # Playwright 1.49 downloads from the retired azureedge.net CDN, which no
+        # longer resolves - point it at the current CDN. Can be removed after
+        # upgrading Playwright. Only Chromium is used (see playwright.config).
+        run: npx playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_DOWNLOAD_HOST: https://cdn.playwright.dev
       - name: Run Playwright tests
         run: npx playwright test
       - uses: actions/upload-artifact@v4
